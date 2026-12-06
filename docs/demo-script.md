@@ -1,6 +1,7 @@
 # Demo video script — 3 minutes max (target 2:45)
 
-**Status: DRAFT — finalize numbers against the screenshots before recording.**
+**Status: FINAL — numbers verified against the screenshots, recorded 2026-12-06.**
+Narration files in `docs/video/` (seg1–seg6.mp3), assembled video `demo-video.mp4`.
 Record in a real browser against the local build (`python3 -m http.server`) or
 the live demo. No facecam needed; voiceover + screen capture is enough.
 
