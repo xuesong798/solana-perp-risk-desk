@@ -66,16 +66,29 @@ Snapshot calibration (2026-12-06 02:38 UTC, 112 venues): SOL median funding −9
 
 ## Screenshots
 
-TODO — real browser screenshots (pending; local headless Chrome is blocked by the sandbox policy, see below). Shot list in `docs/demo-script.md`:
-1. `01-desk.png` — full desk, funding table visible.
-2. `02-extreme.png` — "extreme funding only" filter on, SOL rows.
-3. `03-calculator.png` — risk cards + position-size calculator.
-4. `04-pulse.png` — Solana onchain pulse panel.
-5. `05-full.png` — full-page capture.
+Real browser screenshots, taken 6 Dec 2026 in a real browser against the live
+demo (snapshot data 2026-12-06 02:38 UTC — the live API was rate-limited during
+the shoot, so the page shows its timestamped SNAPSHOT badge; numbers below are
+the snapshot values). Shot list in `docs/demo-script.md`:
+
+![01 — full desk, funding table visible](docs/screenshots/01-desk.png)
+*01-desk.png — full desk. SOL $59.09, BTC $43,686, ETH $1,362.81; 112 of 112 venues.*
+
+![02 — extreme funding only, SOL rows](docs/screenshots/02-extreme.png)
+*02-extreme.png — SOL filter + "extreme funding only": 18 of 112 venues. OKX SOL-USDT-SWAP −1.5748%/8h, −1724.4% annualized.*
+
+![03 — risk cards + position-size calculator](docs/screenshots/03-calculator.png)
+*03-calculator.png — risk by coin (SOL median funding −960.6%/yr) and the calculator: $10,000 / 1% / $59.09 / $56.47 → $100.00 risk, $2,255.34 notional, 38.1679 SOL.*
+
+![04 — Solana onchain pulse](docs/screenshots/04-pulse.png)
+*04-pulse.png — 20 newest Solana pools, median liquidity $1,329.43, pool names linked to Solscan.*
+
+![05 — full-page capture](docs/screenshots/05-full.png)
+*05-full.png — full-page capture, header to footer.*
 
 ## Submission checklist
 
-- [ ] Real browser screenshots in `docs/screenshots/` (4–7, numbers verified against the snapshot).
+- [x] Real browser screenshots in `docs/screenshots/` (4–7, numbers verified against the snapshot).
 - [ ] Demo video ≤ 3 min (YouTube / Loom / X, public link) — script in `docs/demo-script.md`.
 - [ ] Public GitHub repo with this content (no keys — check `git log` and `.env`).
 - [ ] Live demo link (GitHub Pages from this repo, or any static host).
@@ -103,7 +116,7 @@ docs/submission.md          copy-ready submission form text + Analyst key form c
 - `node --check app.js` passes.
 - Rendered in jsdom in two modes: live API failing (all sections SNAPSHOT) and live API answering (all sections LIVE). Both render 112 funding rows, 20 pool rows, 3 risk cards, 0 window errors.
 - Numbers spot-checked against the snapshot: SOL $59.09 (+6.55% 24h, −34.5% 30d, 84.8% ann. vol); Binance SOL funding −0.89%/8h; OKX SOL funding −1.57%/8h; calculator $10,000 × 1% risk, entry $59.09, stop $56.47 → $100 at risk, 38.1679 SOL, $2,255.34 notional.
-- Real-browser screenshots are still missing: the local headless Chrome (`/opt/meta-chromium/chrome`) refuses to start in this sandbox ("Hatch WebGL domain policy is required for browser startup"). They must be taken in a real browser against the local server before submitting.
+- Real-browser screenshots were taken in a real (cloud) browser against the live demo and saved as print-to-PDF, then converted to PNG: the local headless Chrome (`/opt/meta-chromium/chrome`) refuses to start in this sandbox ("Hatch WebGL domain policy is required for browser startup"), and the browser's screenshot tool cannot save files directly. See `docs/screenshots/`.
 
 ## Attribution
 
