@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Perp Risk Desk — Funding, Basis &amp; Open Interest</title>
+<meta name="description" content="A risk desk for SOL, BTC and ETH perpetuals: funding rates, basis, open interest and a position-size calculator, built on CoinGecko API data. Trading track, Long Tail hackathon.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Solana Perp Risk Desk<small>Funding, basis &amp; open interest across SOL / BTC / ETH perpetuals · Trading track · Long Tail hackathon (Superteam × CoinGecko)</small></h1>
+  </div>
+  <div class="head-right">
+    <span id="overall-badge" class="badge">…</span>
+    <button id="refresh-btn" class="primary">Refresh live data</button>
+    <div id="updated" class="small muted"></div>
+  </div>
+</header>
+
+<p class="sub">Perpetuals are where leverage lives — and where it blows up. This desk watches the three majors'
+funding rates, basis and open interest venue by venue, so a crowded trade is visible <b>before</b> it unwinds.
+<b>Data by CoinGecko API.</b> No key needed: the free endpoints below work without one. On load the desk tries the
+live API first; any section whose live call fails falls back to the timestamped snapshot in <code>data/</code> and says
+so with a SNAPSHOT badge — never invented numbers.</p>
+
+<section class="card">
+  <h2>Market backdrop <span id="market-badge" class="badge">…</span></h2>
+  <p class="small muted">Spot: <code>GET /simple/price?ids=solana,bitcoin,ethereum</code> · 30-day history: <code>GET /coins/{id}/market_chart?days=30&amp;interval=daily</code>. <span id="market-asof"></span></p>
+  <div class="grid" id="market-cards">
+    <div class="stat"><div class="n" id="m-sol-price">—</div><div class="l">SOL · USD</div><div class="d" id="m-sol-sub">—</div></div>
+    <div class="stat"><div class="n" id="m-btc-price">—</div><div class="l">BTC · USD</div><div class="d" id="m-btc-sub">—</div></div>
+    <div class="stat"><div class="n" id="m-eth-price">—</div><div class="l">ETH · USD</div><div class="d" id="m-eth-sub">—</div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Funding rates &amp; basis — every SOL / BTC / ETH perpetual <span id="deriv-badge" class="badge">…</span></h2>
+  <p class="small muted">Source: <code>GET /derivatives?per_page=250</code>, filtered to perpetuals with <code>coin_id</code> solana, bitcoin or ethereum. <span id="deriv-asof"></span></p>
+  <p class="small"><b>Signal rules.</b>
+    Annualised funding &lt; −20% → <span class="sig short">Crowded short — shorts pay longs</span> ·
+    annualised funding &gt; +20% → <span class="sig long">Crowded long — longs pay shorts</span> ·
+    |basis| &gt; 0.5% → <span class="sig basis">Basis dislocation</span> ·
+    open interest &lt; $1M → <span class="sig thin">Thin venue</span>.
+    Annualised funding = 8h funding rate × 3 periods/day × 365 days. A row can carry several signals at once; missing funding or open interest shows as “—”, never as zero.</p>
+  <div class="controls">
+    <div class="filter-group" id="coin-filter" role="group" aria-label="Filter by coin">
+      <button data-coin="all" class="filter-btn active">All coins</button>
+      <button data-coin="solana" class="filter-btn">SOL</button>
+      <button data-coin="bitcoin" class="filter-btn">BTC</button>
+      <button data-coin="ethereum" class="filter-btn">ETH</button>
+    </div>
+    <input type="text" id="q" placeholder="Search exchange or contract…">
+    <label class="small check"><input type="checkbox" id="extreme-only"> Only extreme funding (|annualised| &gt; 20%)</label>
+    <button id="csv-btn">Export CSV</button>
+    <span id="deriv-count" class="small muted"></span>
+  </div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr id="deriv-head">
+      <th data-key="market" class="sortable">Exchange</th>
+      <th data-key="symbol" class="sortable">Contract</th>
+      <th data-key="price" class="num sortable">Price</th>
+      <th data-key="chg24" class="num sortable">24h</th>
+      <th data-key="basis" class="num sortable">Basis $</th>
+      <th data-key="basisPct" class="num sortable">Basis %</th>
+      <th data-key="funding" class="num sortable">Funding 8h</th>
+      <th data-key="fundingAnn" class="num sortable">Funding ann.</th>
+      <th data-key="oi" class="num sortable">Open interest</th>
+      <th data-key="vol" class="num sortable">Volume 24h</th>
+      <th data-key="signals" class="sortable">Signal</th>
+    </tr></thead>
+    <tbody id="deriv-body"></tbody>
+  </table>
+  </div>
+  <p class="small faint">Click any column header to sort. Funding is a snapshot value at fetch time — it resets every 8 hours and can flip sign between prints.</p>
+</section>
+
+<section class="card">
+  <h2>Risk by coin <span id="risk-badge" class="badge">…</span></h2>
+  <p class="small muted">Median funding counts only venues with open interest ≥ $10M, so a tiny venue cannot skew the read. Totals sum every venue in the table above. <span id="risk-asof"></span></p>
+  <div class="grid3" id="risk-cards"></div>
+</section>
+
+<section class="card">
+  <h2>Position-size calculator</h2>
+  <p class="small muted">Pure local maths — nothing leaves the browser. <b>Calculator, not advice.</b></p>
+  <div class="calc-grid">
+    <label>Account size ($)<input type="number" id="calc-account" min="0" step="any" value="10000"></label>
+    <label>Risk per trade (%)<input type="number" id="calc-risk" min="0" step="any" value="1"></label>
+    <label>Entry price ($)<input type="number" id="calc-entry" min="0" step="any" value="59.09"></label>
+    <label>Stop price ($)<input type="number" id="calc-stop" min="0" step="any" value="56.47"></label>
+  </div>
+  <div class="grid">
+    <div class="stat"><div class="n" id="calc-risk-usd">—</div><div class="l">Dollars at risk</div></div>
+    <div class="stat"><div class="n" id="calc-notional">—</div><div class="l">Position notional</div></div>
+    <div class="stat"><div class="n" id="calc-qty">—</div><div class="l">Position size (SOL)</div></div>
+    <div class="stat"><div class="n" id="calc-stopdist">—</div><div class="l">Suggested stop distance</div><div class="d" id="calc-stopdist-d">1× SOL 30-day daily volatility</div></div>
+  </div>
+  <p class="small faint">Position size = dollars at risk ÷ |entry − stop|; notional = size × entry. The suggested stop distance is 1× the SOL 30-day daily volatility applied to your entry price — a starting point for sizing, not a recommendation.</p>
+</section>
+
+<section class="card">
+  <h2>Solana onchain pulse <span id="pools-badge" class="badge">…</span></h2>
+  <p class="small muted">Source: <code>GET /onchain/networks/solana/new_pools?page=1</code> — the 20 newest Solana pools. <span id="pools-asof"></span></p>
+  <p id="pools-summary"></p>
+  <p class="small"><b>Context only, not a trading signal.</b> Newborn pools are mostly noise; this panel is here so a perp move can be checked against what is actually launching onchain.</p>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Pool</th><th>DEX</th><th class="num">Age</th><th class="num">Liquidity</th><th class="num">FDV</th><th class="num">Vol 24h</th><th class="num">Price 24h</th></tr></thead>
+    <tbody id="pools-body"></tbody>
+  </table>
+  </div>
+</section>
+
+<footer>
+  <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> · Pool links go to Solscan · Built 1–15 Dec 2026 for the Long Tail hackathon, Trading track.</p>
+  <p><b>Market data, not investment advice.</b></p>
+  <p><b>Honest scope.</b> Funding rates are point-in-time snapshot values. Basis is measured against CoinGecko's index price. Pool-detail and OHLCV endpoints return 401 without an API key, so this desk does no pool-level backtesting. History covers only the 30-day daily closes of listed coins (SOL, BTC, ETH).</p>
+</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
