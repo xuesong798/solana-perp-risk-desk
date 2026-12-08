@@ -1,0 +1,6 @@
+New for the Perps and Prediction Markets hackathon: the liquidation and funding-cost simulator, added today to Solana Perp Risk Desk.
+Entry price auto-fills from the desk's SOL spot, and funding from the median across large venues. The source is printed under the inputs: live, or a timestamped snapshot. Never invented.
+Pick direction, leverage and margin. At ten-times long, here is the estimated liquidation price, and exactly how far away it is.
+More useful: that distance in normal days of SOL movement, from thirty-day volatility. Two normal days is a very different trade from half a day.
+And funding in dollars: per eight hours, per day, per thirty days, including who pays whom when the rate goes negative.
+Drop leverage to five-times, and watch liquidation move away. Formula on the page. Planning estimate, not advice. Live demo and repo are linked below.
