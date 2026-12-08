@@ -1,5 +1,18 @@
 # Solana Perp Risk Desk
 
+## New for the Perps and Prediction Markets hackathon (8 Dec 2026)
+
+Built during the Solana Foundation **Perps and Prediction Markets** hackathon window (1–8 Dec 2026), on top of the desk below:
+
+**Liquidation & funding-cost simulator** — pick direction, entry, leverage, margin and maintenance margin rate, and see the estimated liquidation price, how far it is from entry, what funding costs per 8 hours / day / 30 days, and how many normal days of SOL movement (30-day daily volatility) stand between you and liquidation, with a plain-language risk grade.
+
+- Entry price auto-fills from the desk's SOL spot and the funding rate from the **median SOL funding across venues with open interest ≥ $10M** — the same data the table above shows, LIVE or timestamped SNAPSHOT, with the source printed under the inputs. Both stay editable; once you type your own number the desk stops overwriting it and labels it as your input.
+- Isolated-margin approximation, formula printed on the page: long liquidation ≈ entry × (1 − 1/leverage) ÷ (1 − maintenance rate); short ≈ entry × (1 + 1/leverage) ÷ (1 + maintenance rate). Real venues use mark price, tiered maintenance margin and fees, so this is a planning estimate, not a venue quote — the page says so.
+- Funding sign is handled honestly: longs pay when funding is positive, shorts pay when it is negative, and the simulator says "pay" or "receive" accordingly. In the 6 Dec snapshot the median SOL funding was deeply negative, so a long was being paid to hold — the simulator makes that carry visible in dollars per day and as a % of margin.
+- Pure local maths, no backend, no key, no wallet. Verified 8 Dec 2026: syntax check plus unit tests of the simulator maths (long/short liquidation, funding pay/receive signs, volatility grading, auto-fill from spot + median funding, invalid-input handling).
+
+The rest of the desk (market backdrop, funding & basis table, risk by coin, position-size calculator, Solana onchain pulse) was built 6 Dec 2026, also inside the 1–8 Dec window, for the Superteam × CoinGecko Long Tail hackathon Trading track.
+
 **Track:** Trading & Financial Markets — Long Tail hackathon (Superteam × CoinGecko API), 1–15 Dec 2026
 **What it is:** a risk desk for SOL, BTC and ETH perpetuals — funding rates, basis and open interest venue by venue, plus 30-day volatility and a position-size calculator — built on CoinGecko API data, with no backend, no build step and no API key required.
 
@@ -23,7 +36,8 @@ No install, no build, no environment variables. Open `index.html` and it works �
 2. **Funding & basis table** — every SOL/BTC/ETH perpetual (112 venues in the 2026-12-06 snapshot), each with exchange, price, 24h change, basis $ and %, funding 8h and annualized, open interest and 24h volume, plus a signal flag. Filter by coin, search, sort any column, "only extreme funding" toggle, export CSV.
 3. **Risk by coin** — per-coin cards: median funding (venues with OI ≥ $10M only), total open interest, total 24h volume, 30-day volatility and change, and a plain-language risk read computed from those numbers.
 4. **Position-size calculator** — account size, risk per trade, entry and stop → dollars at risk, notional and size in SOL; suggested stop distance is 1× the SOL 30-day daily volatility. Pure local maths.
-5. **Solana onchain pulse** — the 20 newest Solana pools, each linking to its pool account on Solscan. Context only, not a trading signal.
+5. **Liquidation & funding-cost simulator** *(new 8 Dec 2026)* — direction, entry, leverage, margin, maintenance rate → estimated liquidation price, distance to liquidation in % and in daily-volatility units, funding cost per 8h/day/30d with pay/receive sign, and a risk grade. Entry and funding auto-fill from the desk data with sources labelled.
+6. **Solana onchain pulse** — the 20 newest Solana pools, each linking to its pool account on Solscan. Context only, not a trading signal.
 
 ## How CoinGecko API is used
 

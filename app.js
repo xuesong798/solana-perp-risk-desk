@@ -429,6 +429,104 @@ function renderCalc() {
   }
 }
 
+
+/* ---------- liquidation & funding-cost simulator (added 8 Dec 2026) ---------- */
+/* Isolated-margin approximation. Long: entry*(1-1/lev)/(1-mmr);
+   short: entry*(1+1/lev)/(1+mmr). Funding cost assumes a constant rate. */
+var liqTouched = { entry: false, funding: false };
+function medianSolFunding8hPct() {
+  var big = state.deriv.rows.filter(function (r) {
+    return r.coin === "solana" && r.oi !== null && r.oi >= 1e7 && r.funding !== null;
+  });
+  var m = median(big.map(function (r) { return r.funding; }));
+  return m === null ? null : m * 100; /* fraction -> % per 8h */
+}
+function liqAutoFill() {
+  var notes = [];
+  var spot = state.prices.data && state.prices.data.solana ? num(state.prices.data.solana.usd) : null;
+  if (!liqTouched.entry && spot !== null && spot > 0) {
+    $("liq-entry").value = spot;
+    notes.push("entry = SOL spot " + fmtUSD(spot) + " (" + (state.prices.live ? "LIVE" : "SNAPSHOT") + " " + fmtTime(state.prices.at) + ")");
+  } else if (liqTouched.entry) {
+    notes.push("entry = your input");
+  }
+  var med = medianSolFunding8hPct();
+  if (!liqTouched.funding && med !== null) {
+    $("liq-funding").value = med.toFixed(4);
+    notes.push("funding = median SOL funding, venues with OI ≥ $10M (" + (state.deriv.live ? "LIVE" : "SNAPSHOT") + " " + fmtTime(state.deriv.at) + ")");
+  } else if (liqTouched.funding) {
+    notes.push("funding = your input");
+  }
+  if (notes.length) $("liq-source").textContent = "Sources: " + notes.join(" · ") + ". Both stay editable.";
+}
+function renderLiq() {
+  liqAutoFill();
+  var dir = $("liq-dir").value;
+  var entry = num($("liq-entry").value);
+  var lev = num($("liq-lev").value);
+  var margin = num($("liq-margin").value);
+  var mmr = num($("liq-mmr").value);
+  var fundingPct = num($("liq-funding").value);
+  var ok = entry !== null && entry > 0 && lev !== null && lev >= 1 &&
+    margin !== null && margin > 0 && mmr !== null && mmr >= 0 && mmr < 100 &&
+    fundingPct !== null;
+  var ids = ["liq-price", "liq-notional", "liq-fund-day", "liq-grade"];
+  if (!ok) {
+    ids.forEach(function (id) { $(id).textContent = "—"; });
+    $("liq-dist").textContent = "check inputs (leverage ≥ 1, margin > 0)";
+    $("liq-qty").textContent = "—";
+    $("liq-fund-detail").textContent = "—";
+    $("liq-grade-d").textContent = "—";
+    $("liq-read").textContent = "";
+    return;
+  }
+  var mmrFrac = mmr / 100;
+  var liq = dir === "long"
+    ? entry * (1 - 1 / lev) / (1 - mmrFrac)
+    : entry * (1 + 1 / lev) / (1 + mmrFrac);
+  var distPct = Math.abs(liq - entry) / entry * 100;
+  var notional = margin * lev;
+  var qty = notional / entry;
+  /* Positive cost = you pay. Longs pay when funding > 0; shorts pay when < 0. */
+  var cost8h = notional * (fundingPct / 100) * (dir === "long" ? 1 : -1);
+  var costDay = cost8h * 3;
+  var cost30 = costDay * 30;
+  function costLabel(c) {
+    if (Math.abs(c) < 0.005) return "$0.00";
+    return (c > 0 ? "pay " : "receive ") + fmtUSD(Math.abs(c));
+  }
+  $("liq-price").textContent = fmtUSD(liq);
+  $("liq-dist").textContent = distPct.toFixed(2) + "% " + (dir === "long" ? "below" : "above") + " entry";
+  $("liq-notional").textContent = fmtUSD(notional);
+  $("liq-qty").textContent = qty.toLocaleString("en-US", { maximumFractionDigits: 4 }) + " SOL · max loss ≈ margin " + fmtUSD(margin);
+  $("liq-fund-day").textContent = costLabel(costDay);
+  $("liq-fund-detail").textContent = costLabel(cost8h) + " / 8h · " + costLabel(cost30) + " / 30 days at this rate";
+  var v = state.vol.data ? state.vol.data.SOL : null;
+  var grade, gradeD, read;
+  if (v && v.daily_vol_pct > 0) {
+    var sigmas = distPct / v.daily_vol_pct;
+    if (sigmas < 1) { grade = "Extreme"; }
+    else if (sigmas < 2) { grade = "High"; }
+    else if (sigmas < 3.5) { grade = "Medium"; }
+    else { grade = "Lower"; }
+    gradeD = sigmas.toFixed(2) + "× SOL daily volatility (" + v.daily_vol_pct.toFixed(2) + "%, 30d)";
+    read = "A " + distPct.toFixed(1) + "% move " + (dir === "long" ? "down" : "up") +
+      " liquidates this position — about " + sigmas.toFixed(1) +
+      " normal days of SOL movement. Funding at this rate " +
+      (costDay > 0 ? "costs " + fmtUSD(costDay) + " a day (" + (costDay / margin * 100).toFixed(2) + "% of margin daily)"
+        : costDay < 0 ? "pays you " + fmtUSD(-costDay) + " a day while it lasts"
+        : "is flat") + ".";
+  } else {
+    grade = "—";
+    gradeD = "no SOL volatility data yet";
+    read = "A " + distPct.toFixed(1) + "% move " + (dir === "long" ? "down" : "up") + " liquidates this position.";
+  }
+  $("liq-grade").textContent = grade;
+  $("liq-grade").className = "n grade-" + grade.toLowerCase();
+  $("liq-grade-d").textContent = gradeD;
+  $("liq-read").textContent = read;
+}
+
 /* ---------- render: pools ---------- */
 function renderPools() {
   setBadge($("pools-badge"), state.pools.live, state.pools.at);
@@ -462,6 +560,7 @@ function renderAll() {
   renderDeriv();
   renderRisk();
   renderCalc();
+  renderLiq();
   renderPools();
 }
 
@@ -488,6 +587,12 @@ document.querySelectorAll("#deriv-head th").forEach(function (th) {
 ["calc-account", "calc-risk", "calc-entry", "calc-stop"].forEach(function (id) {
   $(id).addEventListener("input", renderCalc);
 });
+["liq-dir", "liq-lev", "liq-margin", "liq-mmr"].forEach(function (id) {
+  $(id).addEventListener("input", renderLiq);
+  $(id).addEventListener("change", renderLiq);
+});
+$("liq-entry").addEventListener("input", function () { liqTouched.entry = true; renderLiq(); });
+$("liq-funding").addEventListener("input", function () { liqTouched.funding = true; renderLiq(); });
 $("refresh-btn").addEventListener("click", refresh);
 
 refresh();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solana Perp Risk Desk — Funding, Basis &amp; Open Interest</title>
-<meta name="description" content="A risk desk for SOL, BTC and ETH perpetuals: funding rates, basis, open interest and a position-size calculator, built on CoinGecko API data. Trading track, Long Tail hackathon.">
+<meta name="description" content="A risk desk for SOL, BTC and ETH perpetuals: funding rates, basis, open interest, a position-size calculator and a liquidation & funding-cost simulator, built on CoinGecko API data. Trading track, Long Tail hackathon.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -100,6 +100,36 @@ so with a SNAPSHOT badge — never invented numbers.</p>
     <div class="stat"><div class="n" id="calc-stopdist">—</div><div class="l">Suggested stop distance</div><div class="d" id="calc-stopdist-d">1× SOL 30-day daily volatility</div></div>
   </div>
   <p class="small faint">Position size = dollars at risk ÷ |entry − stop|; notional = size × entry. The suggested stop distance is 1× the SOL 30-day daily volatility applied to your entry price — a starting point for sizing, not a recommendation.</p>
+</section>
+
+<section class="card" id="liq-card">
+  <h2>Liquidation &amp; funding-cost simulator <span class="badge live">NEW · 8 Dec 2026</span></h2>
+  <p class="small muted">Added for the Solana Foundation <b>Perps and Prediction Markets</b> hackathon. Pure local maths — nothing leaves the browser. <b>Simulator, not advice.</b>
+  Entry price and funding rate auto-fill from the desk's own data above (SOL spot; median SOL funding across venues with open interest ≥ $10M) and stay editable — the source line under the inputs says exactly where each number came from.</p>
+  <div class="calc-grid">
+    <label>Direction
+      <select id="liq-dir">
+        <option value="long" selected>Long</option>
+        <option value="short">Short</option>
+      </select>
+    </label>
+    <label>Entry price ($)<input type="number" id="liq-entry" min="0" step="any" value="59.09"></label>
+    <label>Leverage (×)<input type="number" id="liq-lev" min="1" max="100" step="any" value="10"></label>
+    <label>Margin ($)<input type="number" id="liq-margin" min="0" step="any" value="1000"></label>
+    <label>Maintenance margin rate (%)<input type="number" id="liq-mmr" min="0" max="50" step="any" value="0.5"></label>
+    <label>Funding rate per 8h (%)<input type="number" id="liq-funding" step="any" value="0.01"></label>
+  </div>
+  <p class="small faint" id="liq-source">Entry and funding start as editable examples until desk data loads.</p>
+  <div class="grid">
+    <div class="stat"><div class="n" id="liq-price">—</div><div class="l">Est. liquidation price</div><div class="d" id="liq-dist">—</div></div>
+    <div class="stat"><div class="n" id="liq-notional">—</div><div class="l">Position notional</div><div class="d" id="liq-qty">—</div></div>
+    <div class="stat"><div class="n" id="liq-fund-day">—</div><div class="l">Funding cost / day</div><div class="d" id="liq-fund-detail">—</div></div>
+    <div class="stat"><div class="n" id="liq-grade">—</div><div class="l">Distance vs daily volatility</div><div class="d" id="liq-grade-d">—</div></div>
+  </div>
+  <p class="small" id="liq-read"></p>
+  <p class="small faint">Isolated-margin approximation: long liquidation ≈ entry × (1 − 1/leverage) ÷ (1 − maintenance rate); short ≈ entry × (1 + 1/leverage) ÷ (1 + maintenance rate).
+  Real venues liquidate on mark price with tiered maintenance margin, fees and funding accrual, so treat this as a planning estimate, not a venue quote.
+  Funding: longs pay shorts when the rate is positive, shorts pay longs when negative; cost assumes the rate stays constant, which it will not — it resets every 8 hours.</p>
 </section>
 
 <section class="card">
